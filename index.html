@@ -1024,6 +1024,14 @@ footer{border-top-color:rgba(138,109,27,.30)}
 #amountBlock.is-pass{opacity:.45}
 @media(max-width:480px){.segmented .dirbtn{padding:8px 2px}.segmented .dirbtn b{font-size:17px}.segmented .dirbtn small{font-size:11px}}
 @media (prefers-reduced-motion: reduce){.segmented .dirbtn.on-pass{transform:none !important}#amountBlock{transition:none}}
+/* ---------- Dark mode fix: light panels that kept light text (must stay last) ---------- */
+@media (prefers-color-scheme: dark){
+  .warn,.tutorialTipBox{background:#2a2410;color:#f5eeda}
+  .reveal.good{background:#16241a}
+  .reveal.bad{background:#2a1a19}
+  .confirmPanel{background:linear-gradient(180deg,rgba(255,255,255,.07) 0%,rgba(255,255,255,0) 34%),linear-gradient(165deg,var(--card) 0%,var(--card) 58%,#232a22 135%)}
+  .news{background:var(--card2)}
+}
 </style>
 </head>
 <body>
@@ -3025,7 +3033,7 @@ function goNextScenario(){
    Optional layer only: any load/network failure is caught here and surfaced
    in the ranking UI; the game itself never depends on Firebase. Uses the
    compat (classic-script) SDK so no module scripts are needed. */
-var firebaseConfig={apiKey: "AIzaSyDcB-Fl7MBXPALHq_PAdvjN4b5vylFM_18",authDomain:"rr-ranking-122.firebaseapp.com",projectId:"rr-ranking-122",storageBucket:"rr-ranking-122.firebasestorage.app",messagingSenderId:"49456124627",appId:"1:49456124627:web:fe97752c257455b5be7a26"};
+var firebaseConfig={apiKey:"AIzaSyDcB-Fl7MBXPALHq_PAdvjN4b5vylFM_18",authDomain:"rr-ranking-122.firebaseapp.com",projectId:"rr-ranking-122",storageBucket:"rr-ranking-122.firebasestorage.app",messagingSenderId:"49456124627",appId:"1:49456124627:web:fe97752c257455b5be7a26"};
 var fbDb=null, fbInitError=null, fbUnsubscribe=null, fbDocs=null, fbListening=false;
 var rankingRegistered=false, rankingRegistering=false;
 function fbEnsure(){
