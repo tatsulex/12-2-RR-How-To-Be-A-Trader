@@ -594,8 +594,8 @@ var GAME_CORE = (function () {
       short: { ja: "某大手半導体設計企業N社 CEOスキャンダル", en: "Company N CEO Scandal" },
       title: { ja: "デモシナリオ：某大手半導体設計企業N社 CEOスキャンダル", en: "Demo Scenario: CEO Scandal at Company N" },
       note: {
-        ja: "某大手半導体設計企業N社を舞台にした、デモ用の架空シナリオです。株価はNVIDIA（NVDA）の実際の終値（2026年10〜11月）を使っています。実在の企業・人物のスキャンダルとは関係ありません。",
-        en: "A fictional demo scenario set at Company N, a major semiconductor design firm. Prices are NVIDIA (NVDA) actual closing prices (Oct-Nov 2026). It is not about any real company's scandal."
+        ja: "某大手半導体設計企業N社を舞台にした、デモ用の架空シナリオです。株価はNVIDIA（NVDA）の実際の終値（2026年9〜11月）を使っています。実在の企業・人物のスキャンダルとは関係ありません。",
+        en: "A fictional demo scenario set at Company N, a major semiconductor design firm. Prices are NVIDIA (NVDA) actual closing prices (Sep-Nov 2026). It is not about any real company's scandal."
       },
       news: [
         {
@@ -723,6 +723,7 @@ var GAME_CORE = (function () {
     pnl:        { ja: "損益", en: "P&L" },
     runningSuffix:  { ja: " 運用中", en: " in progress" },
     finishedSuffix: { ja: " 終了", en: " finished" },
+    doneStatus: { ja: "デモシナリオ 終了", en: "Demo scenario finished" },
     demoBadge:  { ja: "DEMO", en: "DEMO" },
     intro: {
       ja: "本番の操作感そのままに、話題のテーマで3ラウンドだけ遊べる体験版です。ニュースを読んで「買う／売る／見送る」を選ぶだけ。まずは気軽に、投資1年目の腕試しを。",
@@ -751,7 +752,7 @@ var GAME_CORE = (function () {
     startWith:  { ja: "この業種で始める", en: "Start with this sector" },
     back:       { ja: "戻る", en: "Back" },
     roundOf:    { ja: "ラウンド %1 / 3", en: "Round %1 of 3" },
-    chartTitle: { ja: "株価はNVIDIA（NVDA）の実際の終値（2026年10〜11月、160円/$で換算）", en: "Prices are NVIDIA (NVDA) actual closing prices (Oct-Nov 2026, converted at ¥160/$)" },
+    chartTitle: { ja: "株価はNVIDIA（NVDA）の実際の終値（2026年9〜11月、160円/$で換算）", en: "Prices are NVIDIA (NVDA) actual closing prices (Sep-Nov 2026, converted at ¥160/$)" },
     candleTitle: { ja: "某大手半導体設計企業N社の株価（実績ベース）", en: "Company N share price (actuals-based)" },
     dailyChip:  { ja: "日足", en: "Daily" },
     ohlcOpen:   { ja: "始", en: "Open" },
@@ -878,6 +879,13 @@ var GAME_CORE = (function () {
     for (var i = 1; i < arguments.length; i++) s = s.replace("%" + i, arguments[i]);
     return s;
   }
+  /* Punctuation follows the UI language: full-width in Japanese, half-width in English. */
+  function colon() { return state.lang === "en" ? ": " : "："; }
+  function vsep() { return state.lang === "en" ? " | " : "｜"; }
+  function slashSep() { return state.lang === "en" ? " / " : " ／ "; }
+  function pOpen() { return state.lang === "en" ? " (" : "（"; }
+  function brOpen() { return state.lang === "en" ? "(" : "（"; }
+  function pClose() { return state.lang === "en" ? ")" : "）"; }
   function sectorName(i) { return L("stockName"); }
   function scenTitle(i) { return C.SCENARIOS[i].title[state.lang]; }
   function scenShort(i) { return C.SCENARIOS[i].short[state.lang]; }
@@ -944,13 +952,13 @@ var GAME_CORE = (function () {
     if (onHome || state.view === "sector") {
       pnlEl.textContent = "—"; pnlEl.className = "abVal";
     } else {
-      pnlEl.textContent = fmtSignedYen(pnl) + "（" + fmtSignedUsd(pnl) + "）";
+      pnlEl.textContent = fmtSignedYen(pnl) + pOpen() + fmtSignedUsd(pnl) + pClose();
       pnlEl.className = "abVal " + (pnl > 0 ? "pnl-pos" : pnl < 0 ? "pnl-neg" : "");
     }
     var st = document.getElementById("ab-status");
     if (onHome) st.textContent = "";
     else if (state.view === "play") st.textContent = scenShort(state.current) + L("runningSuffix");
-    else if (state.view === "done") st.textContent = scenShort(state.current) + L("finishedSuffix");
+    else if (state.view === "done") st.textContent = state.lang === "en" ? L("doneStatus") : scenShort(state.current) + L("finishedSuffix");
     else st.textContent = scenShort(state.current);
     document.getElementById("lang-btn").textContent = state.lang === "ja" ? "🌐 EN" : "🌐 JA";
     document.documentElement.lang = state.lang;
@@ -1068,9 +1076,9 @@ var GAME_CORE = (function () {
     h += '</div><div class="holdings-foot">';
     if (shares > 0 && avgCost) {
       var unreal = shares * (price - avgCost);
-      h += '<span>' + L("avgCost") + "：" + fmtPrice(avgCost) + '</span><span>' + L("unrealized") + '：<b class="' + (unreal > 0 ? "pnl-pos" : unreal < 0 ? "pnl-neg" : "") + '">' + fmtSignedYen(unreal) + "</b></span>";
+      h += '<span>' + L("avgCost") + colon() + fmtPrice(avgCost) + '</span><span>' + L("unrealized") + colon() + '<b class="' + (unreal > 0 ? "pnl-pos" : unreal < 0 ? "pnl-neg" : "") + '">' + fmtSignedYen(unreal) + "</b></span>";
     } else {
-      h += '<span>' + L("avgCost") + "：—（" + L("noShares") + "）</span><span>" + L("unrealized") + "：—</span>";
+      h += '<span>' + L("avgCost") + colon() + "—" + brOpen() + L("noShares") + pClose() + "</span><span>" + L("unrealized") + colon() + "—</span>";
     }
     h += "</div></section>";
     return h;
@@ -1080,7 +1088,7 @@ var GAME_CORE = (function () {
     var slot0 = state.slots[0];
     var h = "";
     h += '<div class="topbar">';
-    h += '<div class="topinfo"><span>' + L("total") + ' <b>¥1,000,000</b> <span class="dim">（' + L("topNote") + '）</span></span><b>' + L("fxNote") + "</b></div>";
+    h += '<div class="topinfo"><span>' + L("total") + ' <b>¥1,000,000</b> <span class="dim">' + brOpen() + L("topNote") + pClose() + '</span></span><b>' + L("fxNote") + "</b></div>";
     h += '<div class="topinfo"><span>' + L("maxLine") + ' <b>¥500,000</b></span></div>';
     h += '<div class="topbar-rule"></div>';
     h += '<span class="pill">' + L("demoBadge") + "</span>";
@@ -1103,11 +1111,11 @@ var GAME_CORE = (function () {
       h += '<p class="scen-price-line">' + L("startPriceLine", fmtPrice(C.BASE_PRICE)) + "</p>";
       h += "<div><span class=\"tag\">" + L("rounds3") + "</span><span class=\"tag\">" + L("freePlay") + "</span><span class=\"tag\">" + L("quickPlay") + "</span></div>";
       if (slot.status === "playing") {
-        h += '<p class="small gold-text" style="margin:.9rem 0 .5rem;">' + L("progressLine", slot.round + 1) + (slot.sectorIdx !== null ? "｜" + esc(sectorName(slot.sectorIdx)) : "") + "</p>";
+        h += '<p class="small gold-text" style="margin:.9rem 0 .5rem;">' + L("progressLine", slot.round + 1) + (slot.sectorIdx !== null ? vsep() + esc(sectorName(slot.sectorIdx)) : "") + "</p>";
         h += '<button type="button" class="btn primary" data-resume="' + i + '">' + L("resume") + "</button>";
         h += '<div class="btn-row" style="margin-top:.6rem;"><button type="button" class="btn danger" data-reset="' + i + '">' + L("restart") + "</button></div>";
       } else if (slot.status === "done" && slot.result) {
-        h += '<p class="small" style="margin:.9rem 0 .5rem;">' + L("finalTotal") + '：<b class="num">' + fmtYen(slot.result.total) + "</b>｜" + L("pnl") + '：<b class="num ' + (slot.result.pnl > 0 ? "pnl-pos" : slot.result.pnl < 0 ? "pnl-neg" : "") + '">' + fmtSignedYen(slot.result.pnl) + "</b></p>";
+        h += '<p class="small" style="margin:.9rem 0 .5rem;">' + L("finalTotal") + colon() + '<b class="num">' + fmtYen(slot.result.total) + "</b>" + vsep() + L("pnl") + colon() + '<b class="num ' + (slot.result.pnl > 0 ? "pnl-pos" : slot.result.pnl < 0 ? "pnl-neg" : "") + '">' + fmtSignedYen(slot.result.pnl) + "</b></p>";
         h += '<div class="btn-row"><button type="button" class="btn" data-view-result="' + i + '">' + L("viewResult") + '</button><button type="button" class="btn primary" style="width:auto;" data-again="' + i + '">' + L("again") + "</button></div>";
         h += '<div class="btn-row" style="margin-top:.6rem;"><button type="button" class="btn danger" data-reset="' + i + '">' + L("reset") + "</button></div>";
       } else {
@@ -1164,7 +1172,7 @@ var GAME_CORE = (function () {
   }
   function newsCardHTML(r, withReason) {
     var news = C.SCENARIOS[state.current].news[r];
-    var h = '<div class="news-card"><div class="news-kicker">' + L("newsKicker", r + 1) + "｜" + esc(scenShort(state.current)) + "</div>";
+    var h = '<div class="news-card"><div class="news-kicker">' + L("newsKicker", r + 1) + vsep() + esc(scenShort(state.current)) + "</div>";
     h += '<h2 class="news-head">' + esc(news.headline[state.lang]) + "</h2>";
     if (withReason) h += '<p class="news-body">' + esc(news.reason[state.lang]) + "</p>";
     return h + "</div>";
@@ -1290,7 +1298,7 @@ var GAME_CORE = (function () {
     h += '<div class="kv"><span>' + L("execPrice") + "</span><b class=\"num\">" + fmtPrice(e.priceBefore) + "</b></div>";
     h += '<div class="kv"><span>' + L("execShares") + "</span><b class=\"num\">" + (Math.round(e.sharesAfter * 100) / 100).toLocaleString("en-US") + "</b></div>";
     h += '<div class="kv"><span>' + L("execCash") + "</span><b class=\"num\">" + fmtYen(e.cashAfter) + "</b></div>";
-    h += '<div class="kv"><span>' + L("priceMove") + "</span><b class=\"num " + (e.rate > 0 ? "pnl-pos" : e.rate < 0 ? "pnl-neg" : "") + '">' + fmtPrice(e.priceBefore) + " → " + fmtPrice(e.priceAfter) + "（" + fmtPct(e.rate) + "）</b></div>";
+    h += '<div class="kv"><span>' + L("priceMove") + "</span><b class=\"num " + (e.rate > 0 ? "pnl-pos" : e.rate < 0 ? "pnl-neg" : "") + '">' + fmtPrice(e.priceBefore) + " → " + fmtPrice(e.priceAfter) + pOpen() + fmtPct(e.rate) + pClose() + "</b></div>";
     h += '<div class="kv"><span>' + L("moveReason") + "</span><b style=\"max-width:62%;\">" + esc(C.SCENARIOS[state.current].news[e.round].reason[state.lang]) + "</b></div>";
     h += "</div>";
     var isLast = e.round === 2;
@@ -1318,16 +1326,16 @@ var GAME_CORE = (function () {
   }
 
   function logLine(e) {
-    var s = "R" + (e.round + 1) + "：" + actionName(e.type);
+    var s = "R" + (e.round + 1) + colon() + actionName(e.type);
     if (e.type !== "pass") s += " " + fmtYen(e.amount);
-    s += "｜" + L("rationale") + "：" + rationaleName(e.rationale);
-    if (e.drawdown !== null && e.drawdown !== undefined) s += "｜" + L("drawdown") + "：" + e.drawdown + "%";
+    s += vsep() + L("rationale") + colon() + rationaleName(e.rationale);
+    if (e.drawdown !== null && e.drawdown !== undefined) s += vsep() + L("drawdown") + colon() + e.drawdown + "%";
     return s;
   }
   function historyLine(e) {
-    var s = "R" + (e.round + 1) + "：" + actionName(e.type);
+    var s = "R" + (e.round + 1) + colon() + actionName(e.type);
     if (e.type !== "pass") s += " " + fmtYen(e.amount) + " @" + fmtPrice(e.priceBefore);
-    s += " → " + fmtPct(e.rate) + "｜" + L("moveReason") + "：" + C.SCENARIOS[state.current].news[e.round].reason[state.lang];
+    s += " → " + fmtPct(e.rate) + vsep() + L("moveReason") + colon() + C.SCENARIOS[state.current].news[e.round].reason[state.lang];
     return s;
   }
 
@@ -1340,10 +1348,10 @@ var GAME_CORE = (function () {
       var w = maxBar > 0 ? Math.max(2, (val / maxBar) * 100) : 0;
       return '<div class="bar-row"><span>' + label + '</span><div class="bar-track"><div class="bar-fill ' + cls + '" style="width:' + w.toFixed(1) + '%"></div></div><span class="bar-val num">' + fmtYen(val) + "</span></div>";
     }
-    var h = '<section class="card gold result-hero"><div class="round-label">' + esc(scenTitle(state.current)) + "｜" + L("resultTitle") + "</div>";
-    h += '<div class="result-pnl num ' + (res.pnl > 0 ? "pnl-pos" : res.pnl < 0 ? "pnl-neg" : "") + '" style="margin-top:.4rem;">' + L("pnl") + " " + fmtSignedYen(res.pnl) + "（" + fmtSignedUsd(res.pnl) + "） ／ " + (res.pnl >= 0 ? "+" : "−") + Math.abs(Math.round((res.pnl / C.START_TOTAL) * 1000) / 10) + "%</div>";
-    h += '<div class="result-total num">' + L("finalTotal") + "：" + fmtYen(res.total) + ' <span class="muted" style="font-size:.9rem;">' + fmtUsd(res.total) + "</span></div>";
-    h += '<p class="muted small">' + sectorName(slot.sectorIdx) + "｜" + L("autoSold") + "</p>";
+    var h = '<section class="card gold result-hero"><div class="round-label">' + esc(scenTitle(state.current)) + vsep() + L("resultTitle") + "</div>";
+    h += '<div class="result-pnl num ' + (res.pnl > 0 ? "pnl-pos" : res.pnl < 0 ? "pnl-neg" : "") + '" style="margin-top:.4rem;">' + L("pnl") + " " + fmtSignedYen(res.pnl) + pOpen() + fmtSignedUsd(res.pnl) + pClose() + slashSep() + (res.pnl >= 0 ? "+" : "−") + Math.abs(Math.round((res.pnl / C.START_TOTAL) * 1000) / 10) + "%</div>";
+    h += '<div class="result-total num">' + L("finalTotal") + colon() + fmtYen(res.total) + ' <span class="muted" style="font-size:.9rem;">' + (state.lang === "en" ? "(" + fmtUsd(res.total) + ")" : fmtUsd(res.total)) + "</span></div>";
+    h += '<p class="muted small">' + sectorName(slot.sectorIdx) + vsep() + L("autoSold") + "</p>";
     h += '<h3 style="text-align:left;margin-top:1rem;">' + L("compare") + "</h3>";
     h += '<div class="bars">';
     h += bar(L("you"), res.total, "you");
