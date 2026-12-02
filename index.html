@@ -1203,7 +1203,7 @@ footer{border-top-color:rgba(138,109,27,.30)}
         <button data-r="risk" data-ja="リスク回避" data-en="Safety first">リスク回避</button>
         <button data-r="rebound" data-ja="反発に期待" data-en="Expecting a rebound">反発に期待</button>
         <button data-r="watch" data-ja="様子見" data-en="Wait and see">様子見</button>
-        <button data-r="strong" data-ja="強気" data-en="Bullish">強気</button>
+        <button data-r="strong" data-ja="強気" data-en="Aggressive">強気</button>
         <button data-r="balance" data-ja="バランス" data-en="Balanced">バランス</button>
       </div>
       <label for="maxDrawdown" style="margin-top:16px" data-ja="最大許容下落率" data-en="Max tolerable drop">最大許容下落率</label>
@@ -1479,11 +1479,11 @@ try{ var _savedLang=localStorage.getItem(LANG_KEY); if(_savedLang==="en"||_saved
 function T(ja,en){ return LANG==="en"? en : ja; }
 function setLang(l){ LANG=(l==="en")? "en":"ja"; try{ localStorage.setItem(LANG_KEY,LANG); }catch(e){} if(typeof applyLang==="function") applyLang(); }
 function wikiUrl(s){ return LANG==="en"? (s.wikiEn||s.wikiJa||"") : (s.wikiJa||s.wikiEn||""); }
-var REASON_LABELS={risk:["リスク回避","Safety first"],rebound:["反発に期待","Expecting a rebound"],watch:["様子見","Wait and see"],strong:["強気","Bullish"],balance:["バランス","Balanced"]};
+var REASON_LABELS={risk:["リスク回避","Safety first"],rebound:["反発に期待","Expecting a rebound"],watch:["様子見","Wait and see"],strong:["強気","Aggressive"],balance:["バランス","Balanced"]};
 function reasonLabel(k){ var r=REASON_LABELS[k]; return r? r[LANG==="en"?1:0] : T("未選択","None"); }
 /* Short reason labels, exactly as shown on the order form's reason buttons (③ 詳細).
    Used by the decision log so a choice reads back the way it was picked. */
-var REASON_SHORT={risk:["リスク回避","Safety first"],rebound:["反発に期待","Expecting a rebound"],watch:["様子見","Wait and see"],strong:["強気","Bullish"],balance:["バランス","Balanced"]};
+var REASON_SHORT={risk:["リスク回避","Safety first"],rebound:["反発に期待","Expecting a rebound"],watch:["様子見","Wait and see"],strong:["強気","Aggressive"],balance:["バランス","Balanced"]};
 function reasonShortLabel(k){ var r=k? REASON_SHORT[k] : null; return r? r[LANG==="en"?1:0] : "—"; }
 /* Max tolerable drop as stored on a trade entry: "-30" etc. Old saves may have no
    value at all (undefined) — show "—" then; an explicit "" means 指定なし / No limit. */
