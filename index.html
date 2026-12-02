@@ -1260,6 +1260,8 @@ footer{border-top-color:rgba(138,109,27,.30)}
       <h3 style="margin:0 0 6px;font-size:16px" data-ja="意思決定ログ" data-en="Decision log">意思決定ログ</h3>
       <div id="rDecisionLog" class="decisionLog"></div>
     </div>
+    <div id="rHoldRef" style="margin-top:14px"></div>
+    <div id="rImpact" style="margin-top:14px"></div>
     <div class="btnrow">
       <button class="btn" id="nextScenarioBtn" type="button">次へ →</button>
       <button class="btn secondary" type="button" id="resultHomeBtn" onclick="goHome()" data-ja="ホーム" data-en="Home">ホーム</button>
@@ -1566,6 +1568,88 @@ function overallBenchmarks(){
     best=bAll; worst=wAll;
   });
   return {hold:holdOk? hold : null, best:best, worst:worst};
+}
+/* Reference block for the result screen (real scenarios only, never the tutorial):
+   for every industry, the outcome of simply holding — half of the scenario-start
+   total T (state.scenStartTotal) in that industry's stock via splitStart, no trades,
+   settled at the final price with the game's own formula round(cash) +
+   round(shares × prices[3]). Fully dynamic (pricePathFor + splitStart), so STEP 2/3
+   carried-over totals give exactly the same numbers as the buy & hold bar. */
+function holdRefHTML(s){
+  var T0=state.scenStartTotal;
+  if(T0==null||!INDUSTRY_MOVES[s.id]) return "";
+  var rows="";
+  for(var i=0;i<INDUSTRY_MOVES[s.id].length;i++){
+    var prices=pricePathFor(s,i);
+    var ss=splitStart(T0,prices[0]);
+    var fin=Math.round(ss.cash)+Math.round(ss.shares*prices[3]);
+    var pnl=fin-Math.round(T0);
+    var picked=(state.industryIdx===i);
+    var cls=pnl>0?"var(--up)":pnl<0?"var(--down)":"var(--muted)";
+    rows+='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 10px;border-radius:10px;'+(picked?"background:var(--card2)":"")+'">'
+      +'<span style="font-weight:800">'+escapeHtml(industryName(i))+(picked?' <span style="font-size:11px;font-weight:800;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:1px 7px;white-space:nowrap;vertical-align:2px">'+T("あなたの選択","Your pick")+'</span>':"")+'</span>'
+      +'<span class="num" style="color:var(--muted);font-size:13px">'+Math.round(prices[0]).toLocaleString("ja-JP")+' → '+Math.round(prices[3]).toLocaleString("ja-JP")+'</span>'
+      +'<span style="margin-left:auto;text-align:right;white-space:nowrap"><b class="num">'+yen(fin)+'</b>　<b class="num" style="color:'+cls+'">'+yenSigned(pnl)+'</b></span>'
+      +'</div>';
+  }
+  return '<div class="card" style="margin:0"><h3 style="margin:0 0 6px;font-size:16px">'+T("参考：当時、持ち続けたら？（全業種）","Reference: What if you had just held? (all industries)")+'</h3>'+rows+'<p class="note" style="margin:8px 0 0">'+T("シナリオ開始時の総資産の半分をその業種の株で保有し、売買せずに持ち続けた場合の計算です","Calculated as if half of your total assets at the start of the scenario had been held in that industry's shares and never traded.")+'</p></div>';
+}
+/* "How big was this move?" — context on how rare / large each scenario's moves were,
+   shown under the reference block (real scenarios only). Every game-derived figure
+   (index moves, per-industry cumulative changes, industry spreads) is computed here
+   from the scenario data and pricePathFor — never hard-coded; the historical facts
+   in the text are the verified ones for each event. */
+function impactHTML(s){
+  if(!INDUSTRY_MOVES[s.id]) return "";
+  var en=(LANG==="en");
+  function sgn(x){ return x>0?"+":x<0?"−":""; }
+  function fp(x){ return sgn(x)+Math.abs(x*100).toFixed(1)+(en?"%":"％"); }
+  function fp0(x){ return sgn(x)+Math.abs(x*100).toFixed(0)+(en?"%":"％"); }
+  function cum(i){ var p=pricePathFor(s,i); return p[3]/p[0]-1; }
+  function num(n){ return Math.round(n).toLocaleString("ja-JP"); }
+  var idxVals=[s.startIndex].concat(s.rounds.map(function(r){return r.nextIndex;}));
+  var idxMin=Math.min.apply(null,idxVals);
+  var idxDrop=idxMin/s.startIndex-1;
+  var idxCum=s.rounds.reduce(function(a,r){return a*(1+r.move)},1)-1;
+  var cums=[0,1,2,3,4].map(cum);
+  var spread=Math.round((Math.max.apply(null,cums)-Math.min.apply(null,cums))*100);
+  var B=[];
+  if(s.id==="quake"){
+    B=en? [
+      "The index plunged about "+fp0(s.rounds[0].move)+" in the first round alone. In reality, the Nikkei also fell about 16% over the two trading days after the quake, and its −10.6% drop on March 15 was the third-largest single-day fall on record at the time (after Black Monday in 1987, −14.9%, and October 2008, −11.4%).",
+      "Industries split sharply: Construction & Infrastructure ended the period at "+fp(cums[3])+", while Banks & Financial Services fell "+fp(cums[0])+" — a "+spread+"-point gap between industries facing the same event.",
+      "The index later recovered to nearly its starting level on policy responses and reconstruction hopes (in this game, the three rounds net out to about "+fp0(idxCum)+")."
+    ] : [
+      "指数は最初のラウンドで約"+fp0(s.rounds[0].move)+"と急落しました。実際にも、震災後の2営業日で日経平均は約16％下落し、3月15日の1日の下げ率−10.6％は当時として史上3番目の大きさでした（1987年のブラックマンデー−14.9％、2008年10月−11.4％に次ぐ）。",
+      "業種別では明暗が分かれました。建設・インフラは期間を通じて"+fp(cums[3])+"とプラスに転じた一方、銀行・金融は"+fp(cums[0])+"。同じ出来事でも業種によって"+spread+"ポイントの差がつきました。",
+      "ただし指数はその後、政策対応と復興期待でほぼ元の水準まで戻しました（ゲーム内の3ラウンド合計でも約"+fp0(idxCum)+"まで回復）。"
+    ];
+  } else if(s.id==="greece"){
+    B=en? [
+      "The index (Euro Stoxx 50) fell about "+fp0(idxDrop)+", from "+num(s.startIndex)+" to "+num(idxMin)+" (the game's high to low). It was the first crisis since the euro's launch in which one country's fiscal problems spread to the entire currency union.",
+      "Greek government bonds were downgraded to speculative (junk) grade — an extraordinary event for a developed country's sovereign debt.",
+      "Banks & Financial Services fell an outsized "+fp(cums[0])+", while Consumer Staples held up at "+fp(cums[2])+". The gap between industries, about "+spread+" points, was the largest of the three scenarios. European bank stocks also fell about −27% in 2010 and about −38% in 2011 in reality."
+    ] : [
+      "指数（ユーロ・ストックス50）は"+num(s.startIndex)+"→"+num(idxMin)+"まで約"+fp0(idxDrop)+"下落しました（ゲーム内の高値から安値）。1国の財政問題が通貨同盟全体に波及した、ユーロ発足以来初めての危機でした。",
+      "ギリシャ国債は投機的等級（ジャンク級）へ格下げされました。先進国の国債としては異例の事態です。",
+      "業種別では銀行・金融が"+fp(cums[0])+"と突出して下落し、生活必需品は"+fp(cums[2])+"にとどまりました。業種間の差は約"+spread+"ポイントと、3シナリオで最も大きくなりました。欧州の銀行株は実際にも2010年に約−27％、2011年に約−38％下落しました。"
+    ];
+  } else if(s.id==="lehman"){
+    B=en? [
+      "It was called a once-in-a-century crisis. During the game's period, the Nikkei fell about "+fp0(idxDrop)+", from "+num(s.startIndex)+" to "+num(idxMin)+", and in October 2008 it briefly touched 6,994 — its lowest level since 1982.",
+      "Every industry fell in the −30% range (Banks & Financial Services "+fp(cums[0])+" to Consumer Staples "+fp(cums[2])+"). The gap between industries, about "+spread+" points, was the smallest of the three scenarios: in a true financial crisis, even “safe” industries fall hard — the only difference is how far they fall.",
+      "The VIX, known as the fear index, reached a record high above 80 at the time."
+    ] : [
+      "「100年に一度の危機」と呼ばれました。日経平均はゲーム期間中に"+num(s.startIndex)+"→"+num(idxMin)+"まで約"+fp0(idxDrop)+"下落し、その後2008年10月には一時6,994円と、1982年以来の安値を付けました。",
+      "業種別では全業種が−30％台の下落でした（銀行・金融"+fp(cums[0])+"〜生活必需品"+fp(cums[2])+"）。業種間の差は約"+spread+"ポイントと3シナリオで最も小さく、本当の金融危機では「安全な業種」でも大きく下げ、差がつくのは下げ幅の程度だけでした。",
+      "恐怖指数と呼ばれるVIXは当時、過去最高水準（80超）に達しました。"
+    ];
+  }
+  if(!B.length) return "";
+  var items=B.map(function(b){ return '<li style="margin:4px 0">'+b+'</li>'; }).join("");
+  return '<div class="card" style="margin:0"><h3 style="margin:0 0 6px;font-size:16px">'+T("インパクトの大きさ","How big was this move?")+'</h3>'
+    +'<p class="note" style="margin:0 0 6px">'+T("ふだん、株価指数の1日の値動きは±1％程度です。1日で±5％を超える動きは、10年に数回あるかどうかという水準です。","On a normal day, a stock index moves about ±1%. A single-day move beyond ±5% happens only a few times a decade.")+'</p>'
+    +'<ul style="margin:0;padding-left:20px;font-size:14px;line-height:1.65">'+items+'</ul></div>';
 }
 function compareBarHTML(label,val,maxV,cls){
   return '<div class="bar-row"><span>'+label+'</span><div class="bar '+(cls||"")+'"><i style="width:'+Math.max(4,val/maxV*100)+'%"></i></div><b class="num">'+yen(val)+'</b></div>';
@@ -2877,6 +2961,8 @@ function finishGame(){
   document.getElementById("bars").innerHTML=compareBarHTML(T("あなた","You"),totNow,maxV,"")+compareBarHTML(T("持ち続けた場合","Buy & hold"),bench,maxV,"cash")+compareBarHTML(T("ベストな売買をした場合","Best possible trades"),bw.best,maxV,"best")+compareBarHTML(T("ワーストな売買をした場合","Worst possible trades"),bw.worst,maxV,"worst");
   document.getElementById("rComment").innerHTML=totNow>Math.round(bench)? T("持ち続けた場合を上回りました。","You beat buy & hold.") : totNow===Math.round(bench)? T("持ち続けた場合と同じでした。","You matched buy & hold.") : T("持ち続けた場合を下回りました。","You trailed buy & hold.");
   document.getElementById("rDecisionLog").innerHTML=decisionLogHTML(state.scenLog);
+  document.getElementById("rHoldRef").innerHTML=state.isTutorial? "" : holdRefHTML(s);
+  document.getElementById("rImpact").innerHTML=state.isTutorial? "" : impactHTML(s);
   var indStart=state.prices[0], indEnd=endPrice, indCum=indStart? indEnd/indStart-1:0, mktCumAll=s.rounds.reduce(function(a,r){return a*(1+r.move)},1)-1;
   document.getElementById("rIndustry").innerHTML='<div class="card" style="margin:0"><div style="font-size:19px;font-weight:800">★ '+curIndustryName()+'</div><div class="kv" style="margin-top:8px"><span>'+T("株価","Price")+'：'+T("開始","Start")+' → '+T("終了","End")+'</span><b class="num">'+Math.round(indStart).toLocaleString("ja-JP")+' → '+Math.round(indEnd).toLocaleString("ja-JP")+'</b><span>'+T("累計変動","Total change")+'</span><b class="num">'+pct(indCum)+'</b></div></div>';
   document.getElementById("rAnalysis").innerHTML='<div class="card" style="margin:0"><h3 style="margin:0 0 6px;font-size:16px">'+T("分析","Analysis")+'</h3><p style="margin:0;font-size:14px">'+(LANG==="en"? (EXPLAINER_EN[s.id]||s.explainer) : s.explainer)+'</p></div>';
@@ -2939,7 +3025,7 @@ function goNextScenario(){
    Optional layer only: any load/network failure is caught here and surfaced
    in the ranking UI; the game itself never depends on Firebase. Uses the
    compat (classic-script) SDK so no module scripts are needed. */
-var firebaseConfig={apiKey:"AIzaSyDcB-Fl7MBXPALHq_PAdvjN4b5vylFM_18",authDomain:"rr-ranking-122.firebaseapp.com",projectId:"rr-ranking-122",storageBucket:"rr-ranking-122.firebasestorage.app",messagingSenderId:"49456124627",appId:"1:49456124627:web:fe97752c257455b5be7a26"};
+var firebaseConfig={apiKey: "AIzaSyDcB-Fl7MBXPALHq_PAdvjN4b5vylFM_18",authDomain:"rr-ranking-122.firebaseapp.com",projectId:"rr-ranking-122",storageBucket:"rr-ranking-122.firebasestorage.app",messagingSenderId:"49456124627",appId:"1:49456124627:web:fe97752c257455b5be7a26"};
 var fbDb=null, fbInitError=null, fbUnsubscribe=null, fbDocs=null, fbListening=false;
 var rankingRegistered=false, rankingRegistering=false;
 function fbEnsure(){
